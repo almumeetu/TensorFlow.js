@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pose Fitness Tracker - TensorFlow.js Project 3</title>
+  <link rel="stylesheet" href="../shared/styles.css">
+  <style>
+    /* Project-specific styles */
+    .exercise-selector {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .exercise-btn {
+      padding: 16px;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: all var(--transition);
+      text-align: center;
+    }
+    .exercise-btn:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .exercise-btn.active { border-color: var(--accent); background: rgba(34, 211, 232, 0.1); }
+    .exercise-btn .icon { font-size: 2rem; margin-bottom: 8px; }
+    .exercise-btn .name { font-weight: 600; color: var(--text); }
+    .exercise-btn .desc { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      text-align: center;
+    }
+    .stat-card .value { font-size: 2rem; font-weight: 700; color: var(--accent); }
+    .stat-card .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .form-feedback {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+    .form-feedback h4 { margin-bottom: 12px; color: var(--text); }
+    .feedback-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .feedback-item:last-child { border-bottom: none; }
+    .feedback-indicator { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+    .feedback-indicator.good { background: var(--success); }
+    .feedback-indicator.warn { background: var(--warning); }
+    .feedback-indicator.bad { background: var(--danger); }
+    .feedback-text { flex: 1; font-size: 0.875rem; }
+
+    .rep-history {
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .rep-entry {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 8px;
+      font-size: 0.875rem;
+    }
+    .rep-entry.good { border-left: 3px solid var(--success); }
+    .rep-entry.warn { border-left: 3px solid var(--warning); }
+    .rep-entry.bad { border-left: 3px solid var(--danger); }
+
+    .angle-visualizer {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+    .angle-meter {
+      flex: 1;
+      min-width: 150px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .angle-meter h5 { font-size: 0.75rem; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+    .angle-circle {
+      width: 100px;
+      height: 100px;
+      margin: 0 auto;
+      position: relative;
+    }
+    .angle-circle svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+    .angle-circle .bg { fill: none; stroke: var(--border); stroke-width: 8; }
+    .angle-circle .progress { fill: none; stroke: var(--accent); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 0.3s; }
+    .angle-value { text-align: center; font-size: 1.5rem; font-weight: 700; color: var(--accent); margin-top: 8px; }
+
+    .calibration-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      color: white;
+    }
+    .calibration-overlay.hidden { display: none; }
+    .calibration-step { max-width: 500px; text-align: center; }
+    .calibration-step h2 { margin-bottom: 16px; }
+    .calibration-step p { color: var(--muted); margin-bottom: 24px; }
+    .pose-mirror { max-width: 100%; border-radius: var(--radius); border: 3px solid var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-left">
+        <h1>🏋️ Pose Fitness Tracker</h1>
+        <span class="badge">Project 3</span>
+      </div>
+      <div class="header-right">
+        <span id="tfBackend" class="badge badge-info">Backend: —</span>
+        <span id="fps" class="badge badge-info">FPS: —</span>
+      </div>
+    </header>
+
+    <!-- Calibration Overlay -->
+    <div id="calibrationOverlay" class="calibration-overlay">
+      <div class="calibration-step">
+        <h2>📸 Camera Setup</h2>
+        <p>Position yourself so your full body is visible. Stand ~2-3 meters from camera.</p>
+        <button id="calibrationNext" class="btn btn-primary btn-lg">Continue</button>
+      </div>
+    </div>
+
+    <main class="main">
+      <!-- Video Feed -->
+      <section class="panel video-panel">
+        <div class="panel-header">
+          <h2>Live Pose Detection</h2>
+          <div class="panel-controls">
+            <button id="startCameraBtn" class="btn btn-primary">
+              <span>📷</span> Start Camera
+            </button>
+            <button id="calibrateBtn" class="btn btn-secondary" disabled>
+              <span>🎯</span> Calibrate
+            </button>
+          </div>
+        </div>
+        <div class="video-wrapper">
+          <video id="video" autoplay muted playsinline aria-label="Camera feed"></video>
+          <canvas id="overlay" aria-hidden="true"></canvas>
+          <div id="noCameraMessage" class="no-camera-message">
+            <div class="no-camera-icon">📷</div>
+            <p>Click "Start Camera" to begin pose tracking</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Controls & Stats -->
+      <aside class="sidebar">
+        <!-- Exercise Selection -->
+        <section class="panel">
+          <div class="panel-header"><h2>Select Exercise</h2></div>
+          <div class="exercise-selector" id="exerciseSelector">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+
+        <!-- Live Stats -->
+        <section class="panel">
+          <div class="panel-header"><h2>Live Stats</h2></div>
+          <div class="stats-grid">
+            <div class="stat-card"><div class="value" id="repCount">0</div><div class="label">Reps</div></div>
+            <div class="stat-card"><div class="value" id="currentPhase">—</div><div class="label">Phase</div></div>
+            <div class="stat-card"><div class="value" id="formScore">100%</div><div class="label">Form Score</div></div>
+            <div class="stat-card"><div class="value" id="sessionTime">0:00</div><div class="label">Session</div></div>
+          </div>
+        </section>
+
+        <!-- Form Feedback -->
+        <section class="panel">
+          <div class="panel-header"><h2>Form Analysis</h2></div>
+          <div class="form-feedback" id="formFeedback">
+            <h4>Real-time Feedback</h4>
+            <div class="feedback-item">
+              <div class="feedback-indicator good" id="indicator-back"></div>
+              <span class="feedback-text" id="feedback-back">Back straight</span>
+            </div>
+            <div class="feedback-item">
+              <div class="feedback-indicator good" id="indicator-knees"></div>
+              <span class="feedback-text" id="feedback-knees">Knees aligned</span>
+            </div>
+            <div class="feedback-item">
+              <div class="feedback-indicator good" id="indicator-depth"></div>
+              <span class="feedback-text" id="feedback-depth">Good depth</span>
+            </div>
+            <div class="feedback-item">
+              <div class="feedback-indicator good" id="indicator-tempo"></div>
+              <span class="feedback-text" id="feedback-tempo">Controlled tempo</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Angle Visualizer -->
+        <section class="panel">
+          <div class="panel-header"><h2>Joint Angles</h2></div>
+          <div class="angle-visualizer" id="angleVisualizer">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+
+        <!-- Rep History -->
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Rep History</h2>
+            <button id="clearHistoryBtn" class="btn btn-ghost btn-sm">Clear</button>
+          </div>
+          <div class="rep-history" id="repHistory">
+            <p class="empty-state">No reps recorded yet</p>
+          </div>
+        </section>
+
+        <!-- Model Info -->
+        <section class="panel">
+          <div class="panel-header"><h2>Model Info</h2></div>
+          <div class="model-info">
+            <div class="model-info-row"><span>Model:</span><span id="modelName">MoveNet Lightning</span></div>
+            <div class="model-info-row"><span>Backend:</span><span id="modelBackend">—</span></div>
+            <div class="model-info-row"><span>Keypoints:</span><span id="keypointCount">17</span></div>
+            <div class="model-info-row"><span>Memory:</span><span id="tfMemory">—</span></div>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
