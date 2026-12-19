@@ -249,10 +249,12 @@ function addClass() {
 function selectClass(classId: string) {
   currentClassId = classId;
   document.querySelectorAll('.class-row').forEach(row => {
-    row.classList.toggle('active', row.dataset.classId === classId);
+    const el = row as HTMLElement;
+    el.classList.toggle('active', el.dataset.classId === classId);
   });
   document.querySelectorAll('.quick-class-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.classId === classId);
+    const el = btn as HTMLElement;
+    el.classList.toggle('active', el.dataset.classId === classId);
   });
   captureBtn.disabled = false;
 }
@@ -481,7 +483,7 @@ let featureExtractor: tf.LayersModel | null = null;
 
 function getFeatureExtractor(): tf.LayersModel {
   if (!featureExtractor && mobilenetModel) {
-    featureExtractor = createFeatureExtractor();
+    featureExtractor = createFeatureExtractor() as tf.LayersModel;
   }
   if (!featureExtractor) throw new Error('Feature extractor not ready');
   return featureExtractor;
@@ -490,7 +492,7 @@ function getFeatureExtractor(): tf.LayersModel {
 function extractFeaturesV2(imageTensor: tf.Tensor3D): tf.Tensor1D {
   const extractor = getFeatureExtractor();
   const batch = imageTensor.expandDims(0); // [1, 224, 224, 3]
-  const features = extractor.predict(batch) as tf.Tensor2D;
+  const features = extractor.predict(batch) as tf.Tensor;
   return tf.tidy(() => features.squeeze() as tf.Tensor1D);
 }
 
@@ -543,7 +545,7 @@ function captureSample(classId?: string): void {
       .resizeBilinear([224, 224])
       .toFloat()
       .div(tf.scalar(127.5))
-      .sub(tf.scalar(1)); // Normalize to [-1, 1]
+      .sub(tf.scalar(1)) as tf.Tensor3D; // Normalize to [-1, 1]
 
     // Extract features (bottleneck)
     const features = extractFeaturesV2(videoTensor);
@@ -666,7 +668,8 @@ async function trainModel(): Promise<void> {
           const progress = 20 + (epoch + 1) / TRAINING_CONFIG.epochs * 75;
           progressFill.style.width = `${progress}%`;
           progressPercent.textContent = `${Math.round(progress)}%`;
-          progressText.textContent = `Epoch ${epoch + 1}/${TRAINING_CONFIG.epochs} - Loss: ${logs?.loss?.toFixed(4)} - Acc: ${(logs?.acc * 100).toFixed(1)}%`;
+          const acc = logs?.acc ?? logs?.accuracy ?? 0;
+          progressText.textContent = `Epoch ${epoch + 1}/${TRAINING_CONFIG.epochs} - Loss: ${logs?.loss?.toFixed(4)} - Acc: ${(acc * 100).toFixed(1)}%`;
         },
       },
     });
@@ -690,9 +693,7 @@ async function trainModel(): Promise<void> {
     modelStatus.style.color = 'var(--success)';
     modelTrainTime.textContent = formatTime(trainingTime);
 
-    // Calculate model size
-    const modelArtifacts = classifierModel.save(tf.io.withSaveHandler(() => Promise.resolve({ modelArtifactsInfo: { byteLength: 0 } })));
-    // Approximate size
+    // Calculate model size (approximate)
     let paramCount = 0;
     classifierModel.layers.forEach(l => {
       if ('countParams' in l) paramCount += l.countParams();
@@ -729,19 +730,21 @@ function prepareTrainingData(): { xs: tf.Tensor2D; ys: tf.Tensor2D; classNames: 
     const classIndex = classNames.length;
     classNames.push(info.name);
 
-    info.samples.forEach(feature => {
-      allFeatures.push(feature);
+    info.samples.forEach((feature: tf.Tensor) => {
+      allFeatures.push(feature as tf.Tensor1D);
       allLabels.push(classIndex);
     });
   });
 
   // Stack features into 2D tensor [numSamples, featureDim]
   const xs = tf.stack(allFeatures) as tf.Tensor2D;
+// Note: tf.stack returns Tensor<Rank> but we cast to Tensor2D since we know features are 1D vectors
 
   // One-hot encode labels
   const ys = tf.oneHot(tf.tensor1d(allLabels, 'int32'), classNames.length) as tf.Tensor2D;
 
   console.log(`Training data: ${xs.shape[0]} samples, ${xs.shape[1]} features, ${classNames.length} classes`);
+
   return { xs, ys, classNames };
 }
 
@@ -776,13 +779,14 @@ async function predictLive(): Promise<void> {
       .resizeBilinear([224, 224])
       .toFloat()
       .div(tf.scalar(127.5))
-      .sub(tf.scalar(1));
+      .sub(tf.scalar(1)) as tf.Tensor3D;
 
     // Extract features
     const features = extractFeaturesV2(videoTensor).expandDims(0); // [1, featureDim]
 
-    // Predict
-    const predictions = classifierModel.predict(features) as tf.Tensor2D;
+    // Predict - classifierModel is checked above but TS needs explicit check
+    const model = classifierModel!;
+    const predictions = model.predict(features) as tf.Tensor2D;
     const probs = predictions.dataSync() as Float32Array;
 
     // Update UI

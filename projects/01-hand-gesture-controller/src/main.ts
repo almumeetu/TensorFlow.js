@@ -23,6 +23,7 @@ import * as tf from '@tensorflow/tfjs';
 import * as handpose from '@tensorflow-models/handpose';
 
 // Type definitions for our application state
+// Using Handpose library's AnnotatedPrediction type
 interface HandKeypoints {
   landmarks: number[][];
   annotations: {
@@ -33,7 +34,7 @@ interface HandKeypoints {
     pinky: number[][];
     palmBase: number[][];
   };
-  handedness: number; // 0 = right, 1 = left (MediaPipe convention)
+  handedness?: number; // 0 = right, 1 = left (MediaPipe convention)
 }
 
 interface GestureResult {
@@ -414,15 +415,13 @@ async function runInference(): Promise<void> {
     // 2. Runs palm detection model
     // 3. Runs hand landmark model on detected regions
     // 4. Returns keypoints in original image coordinates
-    const predictions = await model.estimateHands(video, {
-      flipHorizontal: true, // Mirror for front camera
-    });
+    const predictions = await model.estimateHands(video, true); // flipHorizontal = true
 
     const inferenceTime = performance.now() - startTime;
 
     // Process predictions
     if (predictions.length > 0) {
-      const hand = predictions[0] as HandKeypoints;
+      const hand = predictions[0] as unknown as HandKeypoints;
       const gesture = classifyGesture(hand);
 
       // Update UI with detection
