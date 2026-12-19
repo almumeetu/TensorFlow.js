@@ -30,11 +30,6 @@ interface ClassInfo {
   samples: tf.Tensor[];  // Feature vectors (bottleneck features)
 }
 
-interface TrainingSample {
-  features: tf.Tensor;  // 1024-d vector from MobileNet
-  label: number;        // Class index
-}
-
 interface ModelMetadata {
   version: string;
   timestamp: number;
@@ -50,7 +45,6 @@ interface ModelMetadata {
 
 const video = document.getElementById('video') as HTMLVideoElement;
 const canvas = document.getElementById('canvas') as HTMLCanvasElement;
-const ctx = canvas.getContext('2d')!;
 
 // Controls
 const startCameraBtn = document.getElementById('startCameraBtn') as HTMLButtonElement;
@@ -84,9 +78,6 @@ const modelSize = document.getElementById('modelSize') as HTMLSpanElement;
 const tfBackendEl = document.getElementById('tfBackend') as HTMLSpanElement;
 const tfMemoryEl = document.getElementById('tfMemory') as HTMLSpanElement;
 
-// Steps
-const stepElements = document.querySelectorAll<HTMLDivElement>('.step');
-
 // ============================================================================
 // STATE
 // ============================================================================
@@ -95,13 +86,10 @@ let mobilenetModel: mobilenet.MobileNet | null = null;
 let classifierModel: tf.Sequential | null = null;
 let isCameraRunning = false;
 let currentClassId: string | null = null;
-let animationFrameId: number | null = null;
 let predictionLoopId: number | null = null;
 
 // Classes and data
 const classes: Map<string, ClassInfo> = new Map();
-let nextClassIndex = 0;
-
 // Colors for classes
 const CLASS_COLORS = [
   '#22d3ee', '#a855f7', '#f472b6', '#4ade80',
@@ -133,15 +121,6 @@ function formatBytes(bytes: number): string {
 function formatTime(ms: number): string {
   if (ms < 1000) return `${ms.toFixed(0)}ms`;
   return `${(ms / 1000).toFixed(1)}s`;
-}
-
-function updateStepUI(step: number) {
-  stepElements.forEach((el, i) => {
-    const stepNum = i + 1;
-    el.classList.remove('active', 'completed');
-    if (stepNum < step) el.classList.add('completed');
-    else if (stepNum === step) el.classList.add('active');
-  });
 }
 
 function setButtonLoading(btn: HTMLButtonElement, loading: boolean, text?: string) {
@@ -436,25 +415,6 @@ async function loadMobileNet(): Promise<void> {
  * Actually, TF.js MobileNet returns 1000 logits by default.
  * We need to access the layer BEFORE the final classification.
  */
-function extractFeatures(imageTensor: tf.Tensor3D): tf.Tensor1D {
-  if (!mobilenetModel) throw new Error('MobileNet not loaded');
-
-  // MobileNet model in TF.js exposes .infer() which can return embeddings
-  // The 'true' flag returns the embedding (pre-logits) instead of predictions
-  const embeddings = mobilenetModel.infer(imageTensor, true) as tf.Tensor2D;
-  // Shape: [1, 1000] for logits OR [1, 1280] for embeddings (depends on version)
-
-  // For TF.js MobileNet v2, infer(..., true) returns 1000-d logits
-  // We need to get the layer before the final dense
-  // Let's use a different approach: get the model and slice it
-
-  return tf.tidy(() => {
-    // The embeddings are already a 2D tensor [batch, features]
-    // Squeeze to 1D [features]
-    return embeddings.squeeze() as tf.Tensor1D;
-  });
-}
-
 // Alternative: Build a feature extractor model
 function createFeatureExtractor(): tf.GraphModel | tf.LayersModel {
   if (!mobilenetModel) throw new Error('MobileNet not loaded');
@@ -726,7 +686,7 @@ function prepareTrainingData(): { xs: tf.Tensor2D; ys: tf.Tensor2D; classNames: 
   const allFeatures: tf.Tensor1D[] = [];
   const allLabels: number[] = [];
 
-  classes.forEach((info, id) => {
+  classes.forEach((info) => {
     const classIndex = classNames.length;
     classNames.push(info.name);
 
@@ -795,8 +755,6 @@ async function predictLive(): Promise<void> {
 }
 
 function updatePredictionUI(probs: Float32Array): void {
-  const classNames = Array.from(classes.values()).map(c => c.name);
-
   // Find top prediction
   let maxIdx = 0;
   let maxProb = 0;
@@ -940,7 +898,6 @@ saveProjectBtn.addEventListener('click', saveProject);
 window.addEventListener('beforeunload', () => {
   stopPredictionLoop();
   stopRecording();
-  if (animationFrameId) cancelAnimationFrame(animationFrameId);
 
   // Dispose tensors
   classes.forEach(c => c.samples.forEach(t => t.dispose()));

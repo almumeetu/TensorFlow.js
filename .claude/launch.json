@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "hand-gesture",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--workspace=projects/01-hand-gesture-controller"],
+      "port": 5173
+    },
+    {
+      "name": "teachable-machine",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--workspace=projects/02-teachable-machine"],
+      "port": 3001
+    },
+    {
+      "name": "pose-fitness",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--workspace=projects/03-pose-fitness-tracker"],
+      "port": 3002
+    },
+    {
+      "name": "sentiment-dashboard",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--workspace=projects/04-sentiment-dashboard"],
+      "port": 3003
+    }
+  ]
+}
