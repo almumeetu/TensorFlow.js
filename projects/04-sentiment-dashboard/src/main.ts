@@ -475,8 +475,8 @@ function initChart(): void {
         {
           label: 'Positive',
           data: [],
-          borderColor: '#22c55e',
-          backgroundColor: 'rgba(34, 197, 94, 0.1)',
+          borderColor: '#34d399',
+          backgroundColor: 'rgba(52, 211, 153, 0.12)',
           fill: true,
           tension: 0.3,
           pointRadius: 4,
@@ -485,8 +485,8 @@ function initChart(): void {
         {
           label: 'Neutral',
           data: [],
-          borderColor: '#facc15',
-          backgroundColor: 'rgba(250, 204, 21, 0.1)',
+          borderColor: '#fbbf24',
+          backgroundColor: 'rgba(251, 191, 36, 0.12)',
           fill: true,
           tension: 0.3,
           pointRadius: 4,
@@ -495,8 +495,8 @@ function initChart(): void {
         {
           label: 'Negative',
           data: [],
-          borderColor: '#ef4444',
-          backgroundColor: 'rgba(239, 68, 68, 0.1)',
+          borderColor: '#fb7185',
+          backgroundColor: 'rgba(251, 113, 133, 0.12)',
           fill: true,
           tension: 0.3,
           pointRadius: 4,
@@ -509,21 +509,21 @@ function initChart(): void {
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
       plugins: {
-        legend: { position: 'top', labels: { usePointStyle: true, padding: 20 } },
-        tooltip: { backgroundColor: 'rgba(0,0,0,0.8)', padding: 12, titleFont: { size: 14 }, bodyFont: { size: 13 } }
+        legend: { position: 'top', labels: { color: '#c0b0a2', usePointStyle: true, padding: 20 } },
+        tooltip: { backgroundColor: '#211c18', borderColor: '#59483c', borderWidth: 1, titleColor: '#fff7ed', bodyColor: '#c0b0a2', padding: 12, titleFont: { size: 14 }, bodyFont: { size: 13 } }
       },
       scales: {
         x: {
-          grid: { color: 'rgba(255,255,255,0.05)' },
-          ticks: { maxTicksLimit: 10, color: 'var(--muted)' }
+          grid: { color: 'rgba(255, 247, 237, 0.07)' },
+          ticks: { maxTicksLimit: 10, color: '#a89380' }
         },
         y: {
           min: 0,
           max: 1,
-          grid: { color: 'rgba(255,255,255,0.05)' },
+          grid: { color: 'rgba(255, 247, 237, 0.07)' },
           ticks: {
             callback: (v) => `${(v as number * 100).toFixed(0)}%`,
-            color: 'var(--muted)'
+            color: '#a89380'
           }
         }
       },

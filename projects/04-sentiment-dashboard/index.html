@@ -586,15 +586,191 @@
         grid-column: 1;
       }
     }
+
+    /* Refined dashboard presentation */
+    :root {
+      color-scheme: dark;
+      --bg: #100e0c;
+      --bg-elevated: #191613;
+      --bg-card: #211c18;
+      --border: #39302a;
+      --border-bright: #59483c;
+      --fg: #fff7ed;
+      --fg-muted: #c0b0a2;
+      --fg-subtle: #8f7e70;
+      --accent: #f97316;
+      --accent-hover: #fb923c;
+      --accent-dim: rgba(249, 115, 22, 0.17);
+      --accent-2: #fbbf24;
+      --accent-2-glow: rgba(251, 191, 36, 0.35);
+      --success: #34d399;
+      --success-dim: rgba(52, 211, 153, 0.14);
+      --warning: #fbbf24;
+      --warning-dim: rgba(251, 191, 36, 0.15);
+      --danger: #fb7185;
+      --danger-dim: rgba(251, 113, 133, 0.14);
+      --sentiment-positive: #34d399;
+      --sentiment-positive-dim: rgba(52, 211, 153, 0.13);
+      --sentiment-negative: #fb7185;
+      --sentiment-negative-dim: rgba(251, 113, 133, 0.13);
+      --sentiment-neutral: #fbbf24;
+      --sentiment-neutral-dim: rgba(251, 191, 36, 0.13);
+    }
+
+    body {
+      background:
+        radial-gradient(ellipse at 12% 0%, rgba(249, 115, 22, 0.13), transparent 34rem),
+        radial-gradient(ellipse at 92% 14%, rgba(251, 191, 36, 0.06), transparent 30rem),
+        var(--bg);
+    }
+
+    .header {
+      padding: 18px clamp(20px, 5vw, 72px);
+      background: color-mix(in srgb, var(--bg-elevated) 88%, transparent);
+      backdrop-filter: blur(16px);
+    }
+
+    .header-left h1 { font-size: 1.05rem; }
+    .main {
+      max-width: 1320px;
+      padding: clamp(20px, 4vw, 48px) clamp(18px, 4vw, 48px) 64px;
+      gap: 22px;
+    }
+
+    .welcome-banner {
+      grid-column: 1 / -1;
+      position: relative;
+      overflow: hidden;
+      padding: clamp(26px, 5vw, 52px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      background: linear-gradient(120deg, rgba(249, 115, 22, .16), rgba(33, 28, 24, .96) 52%, rgba(251, 191, 36, .07));
+      box-shadow: var(--shadow-md);
+    }
+
+    .welcome-banner::after {
+      content: "✦";
+      position: absolute;
+      right: clamp(24px, 8vw, 100px);
+      top: 8px;
+      color: rgba(251, 146, 60, .16);
+      font-size: clamp(100px, 18vw, 220px);
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      margin-bottom: 14px;
+      color: #fdba74;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .welcome-banner h2 {
+      max-width: 680px;
+      margin-bottom: 12px;
+      font-size: clamp(2rem, 5vw, 3.7rem);
+      letter-spacing: -.055em;
+      line-height: 1.04;
+    }
+
+    .welcome-banner h2 span { color: #fdba74; }
+    .welcome-banner p { max-width: 600px; font-size: 1rem; }
+    .welcome-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 22px;
+      padding: 8px 12px;
+      border: 1px solid var(--border-bright);
+      border-radius: 999px;
+      background: rgba(13, 17, 23, .36);
+      color: var(--fg-muted);
+      font-size: .78rem;
+    }
+
+    .welcome-note::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--sentiment-positive);
+      box-shadow: 0 0 12px var(--sentiment-positive);
+    }
+
+    .panel {
+      padding: clamp(18px, 2.5vw, 28px);
+      border-radius: 18px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, .12);
+    }
+
+    .panel-header { margin-bottom: 20px; }
+    .panel-header h2 { font-size: 1.08rem; letter-spacing: -.02em; }
+    .panel h3 { font-size: .85rem; }
+    .text-input-area {
+      min-height: 160px;
+      border-width: 1px;
+      border-radius: 14px;
+      background: color-mix(in srgb, var(--bg) 82%, var(--bg-elevated));
+      transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+    }
+
+    .text-input-area:focus {
+      background: var(--bg);
+      box-shadow: 0 0 0 4px var(--accent-dim);
+    }
+
+    .text-input-area::placeholder { color: var(--fg-subtle); }
+    .input-actions { align-items: center; gap: 10px; }
+    .btn { border-radius: 10px; transition: transform .18s ease, box-shadow .18s ease, background .18s ease; }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn-primary { color: #1c1008; box-shadow: 0 6px 18px rgba(249, 115, 22, .22); }
+    .btn-primary:disabled { opacity: .52; box-shadow: none; }
+    .result-card, .comparison-section, .chart-container, .batch-section,
+    .history-section, .model-info, .how-it-works {
+      border-radius: 14px;
+    }
+
+    .score-bar {
+      border: 1px solid var(--border);
+      transition: transform .2s ease, border-color .2s ease;
+    }
+    .score-bar:hover { transform: translateY(-2px); border-color: var(--border-bright); }
+    .history-item { padding: 14px 10px; }
+    .history-item:first-child { border-radius: 10px 10px 0 0; }
+    .chart-wrapper { height: 320px; }
+    .model-info-row { padding: 11px 12px; }
+
+    @media (max-width: 720px) {
+      .header { align-items: flex-start; gap: 12px; }
+      .header-left { flex-wrap: wrap; }
+      .header-left h1 { font-size: .92rem; }
+      .header-right { flex-wrap: wrap; justify-content: flex-end; }
+      .main { grid-template-columns: minmax(0, 1fr); }
+      .welcome-banner { border-radius: 18px; }
+      .welcome-banner::after { right: -8px; top: 30px; }
+      .score-bars { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .score-bar { padding: 12px 6px; }
+      .score-bar .value { font-size: 1.15rem; }
+      .history-scores { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
   </style>
+  <link rel="stylesheet" href="/design.css">
 </head>
 <body>
   <div class="app">
     <!-- Header -->
     <header class="header">
       <div class="header-left">
-        <h1>📊 Sentiment Analysis Dashboard</h1>
-        <span class="badge badge-info">Project 4</span>
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <h1>Sentiment Studio</h1>
+        <span class="badge badge-info">TensorFlow.js</span>
       </div>
       <div class="header-right">
         <span id="tfBackend" class="badge badge-info">Backend: —</span>
@@ -603,6 +779,13 @@
     </header>
 
     <main class="main">
+      <section class="welcome-banner" aria-labelledby="welcomeTitle">
+        <div class="eyebrow">TensorFlow.js · Language insights</div>
+        <h2 id="welcomeTitle">Understand the feeling <span>behind the words.</span></h2>
+        <p>Explore the tone of a message in seconds. Analyze one sentence or compare a whole set of feedback.</p>
+        <div class="welcome-note">Runs privately in your browser</div>
+      </section>
+
       <!-- Single Text Analysis -->
       <section class="panel">
         <div class="panel-header"><h2>Analyze Text</h2></div>
