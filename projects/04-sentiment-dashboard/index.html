@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sentiment Analysis Dashboard - TensorFlow.js Project 4</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../styles.css">
+  <style>
+    /* ============================================================================
+       PROJECT-SPECIFIC OVERRIDES — Sentiment Analysis Dashboard
+       ============================================================================ */
+
+    :root {
+      /* Project-specific color accents (violet + emerald theme) */
+      --accent: #a855f7;
+      --accent-hover: #c084fc;
+      --accent-dim: rgba(168, 85, 247, 0.15);
+      --accent-2: #22c55e;
+      --accent-2-glow: rgba(34, 197, 94, 0.4);
+
+      --success: #22c55e;
+      --success-dim: rgba(34, 197, 94, 0.15);
+      --warning: #facc15;
+      --warning-dim: rgba(250, 204, 21, 0.15);
+      --danger: #ef4444;
+      --danger-dim: rgba(239, 68, 68, 0.15);
+
+      /* Sentiment-specific colors */
+      --sentiment-positive: #22c55e;
+      --sentiment-positive-dim: rgba(34, 197, 94, 0.15);
+      --sentiment-negative: #ef4444;
+      --sentiment-negative-dim: rgba(239, 68, 68, 0.15);
+      --sentiment-neutral: #facc15;
+      --sentiment-neutral-dim: rgba(250, 204, 21, 0.15);
+
+      /* Override base font for this project */
+      --font-sans: 'Space Grotesk', sans-serif;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --accent: #9333ea;
+        --accent-hover: #a855f7;
+        --accent-dim: rgba(147, 51, 234, 0.15);
+        --accent-2: #16a34a;
+        --accent-2-glow: rgba(22, 163, 74, 0.3);
+        --success: #16a34a;
+        --warning: #ca8a04;
+        --danger: #dc2626;
+      }
+    }
+
+    body {
+      min-height: 100vh;
+    }
+
+    /* App layout */
+    .app {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: var(--space-4) var(--space-6);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-elevated);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+    }
+
+    .header-left h1 {
+      font-size: var(--text-xl);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: var(--space-1) var(--space-2);
+      font-size: var(--text-xs);
+      font-weight: var(--font-semibold);
+      border-radius: var(--radius-full);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .badge-info { background: var(--accent-dim); color: var(--accent); }
+    .badge-success { background: var(--success-dim); color: var(--success); }
+    .badge-warning { background: var(--warning-dim); color: var(--warning); }
+    .badge-danger { background: var(--danger-dim); color: var(--danger); }
+
+    /* Main layout */
+    .main {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: var(--space-5);
+      padding: var(--space-5);
+      flex: 1;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1024px) {
+      .main { grid-template-columns: 1fr; }
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-4);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--space-4);
+      padding-bottom: var(--space-3);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-header h2 {
+      font-size: var(--text-base);
+      font-weight: var(--font-semibold);
+    }
+
+    /* Form elements - project specific */
+    .text-input-area {
+      width: 100%;
+      min-height: 120px;
+      padding: var(--space-4);
+      background: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-lg);
+      color: var(--fg);
+      font-family: inherit;
+      font-size: var(--text-base);
+      line-height: 1.6;
+      resize: vertical;
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .text-input-area:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+
+    .batch-input { min-height: 150px; }
+
+    .input-actions {
+      display: flex;
+      gap: var(--space-2);
+      margin-top: var(--space-3);
+      flex-wrap: wrap;
+    }
+
+    /* Result card */
+    .result-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-5);
+      margin-bottom: var(--space-4);
+    }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: var(--space-4);
+    }
+
+    .sentiment-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-full);
+      font-weight: var(--font-semibold);
+      font-size: var(--text-sm);
+    }
+
+    .sentiment-badge.positive { background: var(--sentiment-positive-dim); color: var(--sentiment-positive); }
+    .sentiment-badge.negative { background: var(--sentiment-negative-dim); color: var(--sentiment-negative); }
+    .sentiment-badge.neutral { background: var(--sentiment-neutral-dim); color: var(--sentiment-neutral); }
+
+    /* Score bars */
+    .score-bars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-3);
+    }
+
+    @media (max-width: 480px) {
+      .score-bars { grid-template-columns: 1fr; }
+    }
+
+    .score-bar {
+      text-align: center;
+      padding: var(--space-4);
+      background: var(--bg);
+      border-radius: var(--radius-lg);
+    }
+
+    .score-bar .label {
+      font-size: var(--text-xs);
+      text-transform: uppercase;
+      color: var(--fg-muted);
+      margin-bottom: var(--space-2);
+      letter-spacing: 0.05em;
+    }
+
+    .score-bar .value {
+      font-size: var(--text-2xl);
+      font-weight: var(--font-bold);
+      font-family: var(--font-mono);
+    }
+
+    .score-bar.positive .value { color: var(--sentiment-positive); }
+    .score-bar.negative .value { color: var(--sentiment-negative); }
+    .score-bar.neutral .value { color: var(--sentiment-neutral); }
+
+    .result-meta {
+      margin-top: var(--space-4);
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--border);
+      font-size: var(--text-sm);
+      color: var(--fg-muted);
+      display: flex;
+      gap: var(--space-4);
+      flex-wrap: wrap;
+    }
+
+    /* Comparison section */
+    .comparison-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-5);
+      margin-bottom: var(--space-4);
+    }
+
+    .comparison-section h3 {
+      margin-bottom: var(--space-3);
+      font-size: var(--text-sm);
+      font-weight: var(--font-semibold);
+      color: var(--fg-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .comparison-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: var(--space-3);
+    }
+
+    .compare-item {
+      padding: var(--space-4);
+      background: var(--bg);
+      border-radius: var(--radius-lg);
+      text-align: center;
+    }
+
+    .compare-item h4 {
+      font-size: var(--text-xs);
+      color: var(--fg-muted);
+      margin-bottom: var(--space-2);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .compare-item .score {
+      font-size: var(--text-2xl);
+      font-weight: var(--font-bold);
+      font-family: var(--font-mono);
+    }
+
+    /* Chart container */
+    .chart-container {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-5);
+      margin-bottom: var(--space-4);
+    }
+
+    .chart-container h3 {
+      margin-bottom: var(--space-3);
+      font-size: var(--text-sm);
+      font-weight: var(--font-semibold);
+      color: var(--fg-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .chart-wrapper {
+      position: relative;
+      height: 300px;
+    }
+
+    /* Batch section */
+    .batch-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-5);
+      margin-bottom: var(--space-4);
+    }
+
+    .batch-section h3 {
+      margin-bottom: var(--space-3);
+      font-size: var(--text-sm);
+      font-weight: var(--font-semibold);
+      color: var(--fg-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .batch-progress {
+      display: none;
+      margin-top: var(--space-4);
+    }
+
+    .batch-progress.visible { display: block; }
+
+    .progress-bar {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 8px;
+      background: var(--bg);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: var(--accent);
+      transition: width var(--transition-normal);
+      border-radius: var(--radius-full);
+    }
+
+    .progress-text {
+      font-size: var(--text-sm);
+      font-family: var(--font-mono);
+      color: var(--fg-muted);
+      min-width: 60px;
+    }
+
+    .batch-results {
+      margin-top: var(--space-4);
+      display: none;
+    }
+
+    .batch-results.visible { display: block; }
+
+    /* History section */
+    .history-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-5);
+    }
+
+    .history-section h3 {
+      margin-bottom: var(--space-3);
+      font-size: var(--text-sm);
+      font-weight: var(--font-semibold);
+      color: var(--fg-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .history-list {
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      padding: var(--space-3);
+      border-bottom: 1px solid var(--border);
+      transition: background var(--transition-fast);
+    }
+
+    .history-item:hover { background: var(--bg); }
+
+    .history-item:last-child { border-bottom: none; }
+
+    .history-text {
+      flex: 1;
+      font-size: var(--text-sm);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--fg);
+    }
+
+    .history-sentiment { flex-shrink: 0; }
+
+    .history-time {
+      flex-shrink: 0;
+      font-size: var(--text-xs);
+      color: var(--fg-muted);
+      font-family: var(--font-mono);
+    }
+
+    .history-scores {
+      display: flex;
+      gap: var(--space-2);
+      flex-shrink: 0;
+    }
+
+    .history-score {
+      font-size: var(--text-xs);
+      padding: var(--space-1) var(--space-2);
+      border-radius: var(--radius-sm);
+      font-weight: var(--font-medium);
+    }
+
+    .history-score.pos { background: var(--sentiment-positive-dim); color: var(--sentiment-positive); }
+    .history-score.neg { background: var(--sentiment-negative-dim); color: var(--sentiment-negative); }
+    .history-score.neu { background: var(--sentiment-neutral-dim); color: var(--sentiment-neutral); }
+
+    /* Model info */
+    .model-info {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-4);
+    }
+
+    .model-info-row {
+      display: flex;
+      justify-content: space-between;
+      padding: var(--space-2) var(--space-3);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: var(--text-sm);
+      margin-bottom: var(--space-2);
+    }
+
+    .model-info-row:last-child { margin-bottom: 0; }
+
+    .model-info-row span:first-child { color: var(--fg-muted); }
+    .model-info-row span:last-child {
+      font-family: var(--font-mono);
+      font-weight: var(--font-medium);
+      color: var(--fg);
+    }
+
+    /* How it works section */
+    .how-it-works {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-4);
+    }
+
+    .how-it-works h3 {
+      margin-bottom: var(--space-3);
+      font-size: var(--text-sm);
+      font-weight: var(--font-semibold);
+      color: var(--fg-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .how-it-works-content {
+      font-size: var(--text-sm);
+      line-height: 1.8;
+      color: var(--fg-muted);
+    }
+
+    .how-it-works-content p { margin-bottom: var(--space-2); }
+    .how-it-works-content strong { color: var(--fg); }
+    .how-it-works-content hr {
+      margin: var(--space-3) 0;
+      border-color: var(--border);
+    }
+
+    /* Empty state */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-6);
+      text-align: center;
+      color: var(--fg-muted);
+    }
+
+    .empty-state-icon {
+      width: 48px;
+      height: 48px;
+      margin-bottom: var(--space-3);
+      opacity: 0.5;
+    }
+
+    .empty-state-title {
+      font-size: var(--text-base);
+      font-weight: var(--font-semibold);
+      color: var(--fg);
+      margin-bottom: var(--space-1);
+    }
+
+    /* Button overrides for this project */
+    .btn {
+      padding: var(--space-2) var(--space-4);
+      font-size: var(--text-sm);
+    }
+
+    .btn-lg { padding: var(--space-3) var(--space-6); font-size: var(--text-base); }
+    .btn-sm { padding: var(--space-1) var(--space-3); font-size: var(--text-xs); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none;
+      color: var(--bg);
+    }
+
+    .btn-primary:hover:not(:disabled) { box-shadow: 0 4px 20px var(--accent-dim); }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--fg);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) { background: var(--bg-elevated); border-color: var(--border-bright); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--fg-muted);
+      border-color: transparent;
+    }
+
+    .btn-ghost:hover:not(:disabled) { background: var(--bg-elevated); color: var(--fg); }
+
+    .btn-danger { background: var(--danger-dim); color: var(--danger); border-color: var(--danger); }
+    .btn-danger:hover:not(:disabled) { background: var(--danger); color: var(--bg); }
+
+    /* Sidebar adjustments for this project */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    @media (max-width: 1024px) {
+      .sidebar {
+        grid-column: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-left">
+        <h1>📊 Sentiment Analysis Dashboard</h1>
+        <span class="badge badge-info">Project 4</span>
+      </div>
+      <div class="header-right">
+        <span id="tfBackend" class="badge badge-info">Backend: —</span>
+        <span id="modelStatus" class="badge badge-warning">Loading...</span>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Single Text Analysis -->
+      <section class="panel">
+        <div class="panel-header"><h2>Analyze Text</h2></div>
+
+        <div class="input-section">
+          <h3>Enter text to analyze</h3>
+          <textarea
+            id="textInput"
+            class="text-input-area"
+            placeholder="Type or paste text here... (e.g., 'I love this product! It works perfectly.')"
+            aria-label="Text input for sentiment analysis"
+          ></textarea>
+          <div class="input-actions">
+            <button id="analyzeBtn" class="btn btn-primary btn-lg" disabled>
+              <span>🔍</span> Analyze Sentiment
+            </button>
+            <button id="clearBtn" class="btn btn-secondary">Clear</button>
+            <button id="samplePositiveBtn" class="btn btn-ghost">Sample: Positive</button>
+            <button id="sampleNegativeBtn" class="btn btn-ghost">Sample: Negative</button>
+            <button id="sampleNeutralBtn" class="btn btn-ghost">Sample: Neutral</button>
+          </div>
+        </div>
+
+        <!-- Result Card -->
+        <div class="result-card" id="resultCard" style="display: none;">
+          <div class="result-header">
+            <h3>Analysis Result</h3>
+            <span id="sentimentBadge" class="sentiment-badge">—</span>
+          </div>
+          <div class="score-bars">
+            <div class="score-bar positive">
+              <div class="label">Positive</div>
+              <div class="value" id="scorePositive">0%</div>
+            </div>
+            <div class="score-bar neutral">
+              <div class="label">Neutral</div>
+              <div class="value" id="scoreNeutral">0%</div>
+            </div>
+            <div class="score-bar negative">
+              <div class="label">Negative</div>
+              <div class="value" id="scoreNegative">0%</div>
+            </div>
+          </div>
+          <div class="result-meta">
+            <span id="inferenceTime">Inference: —ms</span>
+            <span id="textLength">Length: — chars</span>
+          </div>
+        </div>
+
+        <!-- Comparison with different models/thresholds -->
+        <div class="comparison-section" id="comparisonSection" style="display: none;">
+          <h3>Confidence Breakdown</h3>
+          <div class="comparison-grid" id="comparisonGrid"></div>
+        </div>
+      </section>
+
+      <!-- Batch Analysis -->
+      <section class="panel">
+        <div class="panel-header"><h2>Batch Analysis</h2></div>
+        <div class="batch-section">
+          <h3>Analyze multiple texts at once (one per line)</h3>
+          <textarea
+            id="batchInput"
+            class="text-input-area batch-input"
+            placeholder="Line 1: I love this!
+Line 2: This is terrible.
+Line 3: It's okay, nothing special."
+            aria-label="Batch text input"
+          ></textarea>
+          <div class="input-actions" style="margin-top: 16px;">
+            <button id="batchAnalyzeBtn" class="btn btn-primary" disabled>
+              <span>📦</span> Analyze Batch
+            </button>
+            <button id="batchClearBtn" class="btn btn-secondary">Clear</button>
+            <button id="loadSampleBatchBtn" class="btn btn-ghost">Load Sample Data</button>
+          </div>
+          <div id="batchProgress" class="batch-progress">
+            <div class="progress-bar">
+              <div class="progress-track">
+                <div id="batchProgressFill" class="progress-fill"></div>
+              </div>
+              <span id="batchProgressText" class="progress-text">0 / 0</span>
+            </div>
+          </div>
+          <div id="batchResults" class="batch-results"></div>
+        </div>
+      </section>
+
+      <!-- Real-time Chart -->
+      <section class="panel" style="grid-column: 1 / -1;">
+        <div class="panel-header"><h2>Sentiment Timeline</h2></div>
+        <div class="chart-container">
+          <div class="chart-wrapper">
+            <canvas id="sentimentChart" aria-label="Sentiment over time chart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- History -->
+      <section class="panel" style="grid-column: 1 / -1;">
+        <div class="panel-header">
+          <h2>Analysis History</h2>
+          <button id="clearHistoryBtn" class="btn btn-ghost btn-sm">Clear History</button>
+        </div>
+        <div class="history-section">
+          <div class="history-list" id="historyList">
+            <p class="empty-state">No analyses yet. Enter text above to get started!</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Model Info & How It Works Sidebar -->
+      <aside class="sidebar">
+        <section class="panel model-info">
+          <div class="panel-header"><h2>Model Info</h2></div>
+          <div class="model-info-row"><span>Model:</span><span id="modelName">Universal Sentence Encoder</span></div>
+          <div class="model-info-row"><span>Task:</span><span>Text Embedding + Classification</span></div>
+          <div class="model-info-row"><span>Embedding Dim:</span><span id="embedDim">512</span></div>
+          <div class="model-info-row"><span>Backend:</span><span id="modelBackend">—</span></div>
+          <div class="model-info-row"><span>Memory:</span><span id="tfMemory">—</span></div>
+          <div class="model-info-row"><span>Total Analyses:</span><span id="totalAnalyses">0</span></div>
+        </section>
+
+        <section class="panel how-it-works">
+          <div class="panel-header"><h2>How It Works</h2></div>
+          <div class="how-it-works-content">
+            <p><strong>1. Universal Sentence Encoder</strong> converts text to 512-dim vectors</p>
+            <p><strong>2. Classifier Head</strong> (trained on SST-2) predicts sentiment</p>
+            <p><strong>3. All in Browser</strong> - no server needed, privacy-preserving</p>
+            <hr>
+            <p><strong>USE Embeddings</strong> capture semantic meaning</p>
+            <p>Similar sentences → similar vectors</p>
+            <p>Enables: clustering, search, classification</p>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
