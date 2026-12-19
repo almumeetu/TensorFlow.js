@@ -1,18 +1,18 @@
-# 🎮 Project 1: Real-time Hand Gesture Game Controller
+# 🏎️ Project 1: Gesture Racer
 
-> **Build a Rock-Paper-Scissors game controlled entirely by your hand gestures — no keyboard, no mouse, just your webcam and TensorFlow.js!**
+> **Build a car racing game steered by moving your hand left and right, using your webcam and TensorFlow.js.**
 
 ---
 
 ## 🎯 What You'll Build
 
-A fully functional browser game where you play Rock-Paper-Scissors against an AI by showing hand gestures to your webcam. The game runs entirely in your browser — no server, no cloud, complete privacy.
+A browser racing game where your hand's horizontal position steers the car around traffic. The game and hand tracking run locally in your browser; the webcam feed is not uploaded.
 
 | Feature | Implementation |
 |---------|---------------|
-| **Hand Detection** | MediaPipe Handpose (21 3D keypoints) |
-| **Gesture Classification** | Rule-based finger extension analysis |
-| **Game Logic** | Classic RPS with score tracking |
+| **Hand Tracking** | MediaPipe Handpose tracks the palm and 21 keypoints |
+| **Steering** | Palm position maps to left/right car movement |
+| **Game Logic** | Dodge traffic, manage three lives, beat your distance record |
 | **Performance** | 30+ FPS on modern devices |
 | **Privacy** | 100% client-side, no data leaves browser |
 
@@ -90,7 +90,7 @@ Open `http://localhost:5173` (or the port shown in terminal) and **allow camera 
 The HTML provides:
 - **Video element** — Receives webcam stream
 - **Canvas overlay** — Draws hand skeleton (optional visualization)
-- **UI Panels** — Game score, gesture display, debug info
+- **UI Panels** — Race HUD, steering feedback, hand-tracking debug info
 - **Semantic markup** — Accessible, screen-reader friendly
 
 **Key HTML Patterns for ML Apps:**
@@ -222,18 +222,16 @@ async function runInference(): Promise<void> {
   const startTime = performance.now();
 
   // 2. RUN INFERENCE - The magic happens here!
-  const predictions = await model.estimateHands(video, {
-    flipHorizontal: true,  // Mirror for front camera
-  });
+  const predictions = await model.estimateHands(video, true);
 
   const inferenceTime = performance.now() - startTime;
 
   // 3. Process results
   if (predictions.length > 0) {
-    const hand = predictions[0];
-    const gesture = classifyGesture(hand);
-    updateGestureUI(gesture, inferenceTime);
-    handleGameLogic(gesture);
+    const hand = predictions[0] as HandKeypoints;
+    updateSteeringFromHand(hand, inferenceTime);
+    updateKeypointDebug(hand);
+    drawHandSkeleton(hand);
   }
 
   // 4. Schedule next frame
@@ -283,50 +281,14 @@ Video Frame (HTMLVideoElement)
 
 ---
 
-### Step 6: Gesture Classification
+### Step 6: Hand-Position Steering
 
-**File:** `src/main.ts` — Lines 55-93
-
-We use a **rule-based classifier** based on finger extension:
+The game uses the center of the palm (wrist and knuckle landmarks) as a continuous steering input. Moving the palm toward either edge of the camera view steers the car in that direction; returning it to the center drives straight.
 
 ```typescript
-function isFingerExtended(keypoints: HandKeypoints, fingerName: string): boolean {
-  const finger = keypoints.annotations[fingerName];
-  const tip = finger[3];           // Fingertip
-  const mcp = finger[0];           // Knuckle (metacarpophalangeal)
-  const palmBase = keypoints.annotations.palmBase[0];
-
-  // Compare distances: tip-to-palm vs mcp-to-palm
-  const tipToPalm = distance3D(tip, palmBase);
-  const mcpToPalm = distance3D(mcp, palmBase);
-
-  return tipToPalm > mcpToPalm * 1.3;  // 30% further = extended
-}
-
-function classifyGesture(keypoints: HandKeypoints): GestureResult {
-  const fingers = {
-    thumb: isFingerExtended(keypoints, 'thumb'),
-    index: isFingerExtended(keypoints, 'indexFinger'),
-    middle: isFingerExtended(keypoints, 'middleFinger'),
-    ring: isFingerExtended(keypoints, 'ringFinger'),
-    pinky: isFingerExtended(keypoints, 'pinky'),
-  };
-
-  const extendedCount = Object.values(fingers).filter(Boolean).length;
-
-  // Rock: Fist (0 extended)
-  if (extendedCount === 0) return { name: 'rock', confidence: 0.9, keypoints };
-
-  // Paper: Open hand (4+ extended)
-  if (extendedCount >= 4) return { name: 'paper', confidence: 0.85, keypoints };
-
-  // Scissors: Index + middle only
-  if (fingers.index && fingers.middle && !fingers.ring && !fingers.pinky) {
-    return { name: 'scissors', confidence: 0.88, keypoints };
-  }
-
-  return { name: 'unknown', confidence: 0.3, keypoints };
-}
+const palmX = [0, 5, 9, 13, 17]
+  .reduce((sum, index) => sum + hand.landmarks[index][0], 0) / 5;
+const steering = (palmX / video.videoWidth - 0.5) * 2;
 ```
 
 #### 🔑 Key Concept: MediaPipe Hand Landmarks
@@ -513,13 +475,11 @@ tensor.array()          // Promise<number[][]> - nested arrays
 
 ## 🎯 Exercises to Extend
 
-1. **Add more gestures** — Thumbs up, peace sign, OK sign
-2. **Two-hand detection** — Track both hands simultaneously
-3. **Gesture confidence threshold** — Only act on >80% confidence
-4. **Smooth predictions** — Average last N frames for stability
-5. **Export model** — Save custom gestures as transfer learning model
-6. **Add sound effects** — Web Audio API for win/lose sounds
-7. **Multiplayer** — WebRTC for remote play
+1. **Add power-ups** — Collect boosts or temporary shields
+2. **Add road variety** — Build curves, tunnels, and changing scenery
+3. **Improve steering** — Add calibration and adjustable sensitivity
+4. **Add race modes** — Time trials, checkpoints, and difficulty levels
+5. **Add sound effects** — Engine, collision, and power-up audio
 
 ---
 

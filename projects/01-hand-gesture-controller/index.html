@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Gesture Arcade - Play Rock Paper Scissors with hand tracking powered by TensorFlow.js">
-  <title>Gesture Arcade | TensorFlow.js Hand Tracking</title>
+  <meta name="description" content="Gesture Racer - steer a car with hand tracking powered by TensorFlow.js">
+  <title>Gesture Racer | TensorFlow.js Hand Tracking</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -970,7 +970,7 @@
       position: fixed;
       inset: 0;
       z-index: 1000;
-      display: flex;
+      display: none;
       align-items: center;
       justify-content: center;
       background: rgba(5, 8, 13, 0.95);
@@ -1223,25 +1223,13 @@
   <div class="bg-layer bg-glow-magenta"></div>
   <div class="bg-layer bg-scanlines"></div>
 
-  <!-- Particles Container -->
-  <div class="particles-container" id="particlesContainer" aria-hidden="true"></div>
-
-  <!-- Achievement Toast -->
-  <div class="achievement-toast" id="achievementToast" role="status" aria-live="polite" aria-hidden="true">
-    <div class="achievement-icon" id="achievementIcon" aria-hidden="true">🏆</div>
-    <div class="achievement-text">
-      <span class="achievement-label" id="achievementLabel">Achievement Unlocked</span>
-      <span class="achievement-title" id="achievementTitle"></span>
-    </div>
-  </div>
-
   <!-- Tutorial Overlay -->
   <div class="tutorial-overlay" id="tutorialOverlay" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle">
     <div class="tutorial-card">
       <div class="tutorial-step active" data-step="1">
-        <div class="tutorial-icon">🎮</div>
-        <h2 class="tutorial-title" id="tutorialTitle">Welcome to Gesture Arcade</h2>
-        <p class="tutorial-text">Play Rock Paper Scissors using just your hand. The AI tracks 21 points on your hand in real-time using TensorFlow.js.</p>
+        <div class="tutorial-icon">🏎️</div>
+        <h2 class="tutorial-title" id="tutorialTitle">Welcome to Gesture Racer</h2>
+        <p class="tutorial-text">Steer through traffic by moving your hand left and right. TensorFlow.js tracks your hand in real time.</p>
         <div class="tutorial-progress" aria-label="Tutorial progress">
           <div class="tutorial-dot active" data-step="1"></div>
           <div class="tutorial-dot" data-step="2"></div>
@@ -1253,8 +1241,8 @@
 
       <div class="tutorial-step" data-step="2">
         <div class="tutorial-icon">📷</div>
-        <h2 class="tutorial-title">Allow Camera Access</h2>
-        <p class="tutorial-text">Click "Allow" when your browser asks for camera permission. Keep your hand visible in the frame for best detection.</p>
+        <h2 class="tutorial-title">Turn On Your Camera</h2>
+        <p class="tutorial-text">Allow camera access, then keep one hand visible in the camera frame. Your video stays on this device.</p>
         <div class="tutorial-progress" aria-label="Tutorial progress">
           <div class="tutorial-dot" data-step="1"></div>
           <div class="tutorial-dot active" data-step="2"></div>
@@ -1268,9 +1256,9 @@
       </div>
 
       <div class="tutorial-step" data-step="3">
-        <div class="tutorial-icon">✊✋✌️</div>
-        <h2 class="tutorial-title">Make Your Move</h2>
-        <p class="tutorial-text"><strong>Rock:</strong> Make a fist<br><strong>Paper:</strong> Open your hand flat<br><strong>Scissors:</strong> Extend index &amp; middle fingers</p>
+        <div class="tutorial-icon">🛞</div>
+        <h2 class="tutorial-title">Steer With Your Hand</h2>
+        <p class="tutorial-text">Move your hand left to steer left, and right to steer right. Keep your hand near the center to drive straight.</p>
         <div class="tutorial-progress" aria-label="Tutorial progress">
           <div class="tutorial-dot" data-step="1"></div>
           <div class="tutorial-dot" data-step="2"></div>
@@ -1284,16 +1272,16 @@
       </div>
 
       <div class="tutorial-step" data-step="4">
-        <div class="tutorial-icon">🏆</div>
-        <h2 class="tutorial-title">Game Modes &amp; Features</h2>
-        <p class="tutorial-text">Try <strong>Classic</strong> for casual play, <strong>Tournament</strong> for best-of-5, <strong>Speed Run</strong> for 30-second challenges, or <strong>AI vs AI</strong> to watch the computer play itself!</p>
+        <div class="tutorial-icon">🏁</div>
+        <h2 class="tutorial-title">Dodge the Traffic</h2>
+        <p class="tutorial-text">Avoid the cars, build your distance, and try to beat your best run. You can also steer with the left/right arrow keys.</p>
         <div class="tutorial-progress" aria-label="Tutorial progress">
           <div class="tutorial-dot" data-step="1"></div>
           <div class="tutorial-dot" data-step="2"></div>
           <div class="tutorial-dot" data-step="3"></div>
           <div class="tutorial-dot active" data-step="4"></div>
         </div>
-        <button class="tutorial-btn" data-complete="true">Start Playing!</button>
+        <button class="tutorial-btn" data-complete="true">Start Racing!</button>
       </div>
     </div>
   </div>
@@ -1301,9 +1289,9 @@
   <div class="app-shell">
     <header>
       <div class="logo">
-        <div class="logo-icon" aria-hidden="true">✋</div>
+        <div class="logo-icon" aria-hidden="true">🏎️</div>
         <div>
-          <div class="logo-text">Gesture Arcade</div>
+          <div class="logo-text">Gesture Racer</div>
           <div class="logo-sub">TensorFlow.js Hand Tracking</div>
         </div>
       </div>
@@ -1319,19 +1307,18 @@
       <!-- Video Section -->
       <section class="video-section waiting" id="videoSection" aria-label="Webcam feed with hand detection">
         <video id="video" playsinline muted aria-hidden="true"></video>
-        <canvas id="particleCanvas" class="particle-canvas" aria-hidden="true"></canvas>
         <canvas id="canvas" aria-hidden="true"></canvas>
         <div class="video-overlay">
           <div class="gesture-display">
-            <div class="gesture-icon" id="gestureIcon" aria-hidden="true">✋</div>
+            <div class="gesture-icon" id="gestureIcon" aria-hidden="true">🏎️</div>
             <div class="gesture-info">
               <h3 id="gestureName">Waiting for hand...</h3>
-              <p id="gestureConfidence">Show your hand to the camera</p>
-              <p class="camera-tip">Keep your full hand inside the frame</p>
+              <p id="gestureConfidence">Move your hand left or right to steer</p>
+              <p class="camera-tip">Keep your hand visible in the frame</p>
             </div>
           </div>
           <div class="top-indicators">
-            <span class="mode-badge" id="modeBadge">Classic</span>
+            <span class="mode-badge" id="modeBadge">RACE</span>
             <div class="fps-counter" id="fpsCounter">FPS: --</div>
           </div>
         </div>
@@ -1340,122 +1327,39 @@
       <!-- Control Panel -->
       <aside class="control-panel" aria-label="Game controls and debug info">
         <!-- Game Area -->
-        <div class="panel-card" id="gamePanel">
-          <h2 class="panel-title">Rock Paper Scissors</h2>
-          <p class="panel-description">Show a gesture to play automatically, or choose a move below to play without the camera.</p>
-
-          <!-- Mode Selector -->
-          <div class="mode-selector" role="group" aria-label="Game mode selection">
-            <button class="mode-btn active" data-mode="classic" aria-pressed="true">Classic</button>
-            <button class="mode-btn" data-mode="tournament" aria-pressed="false">Tournament</button>
-            <button class="mode-btn" data-mode="speedrun" aria-pressed="false">Speed Run</button>
-            <button class="mode-btn" data-mode="ai-vs-ai" aria-pressed="false">AI vs AI</button>
+        <div class="panel-card racing-panel" id="gamePanel">
+          <div class="race-heading">
+            <div>
+              <h2 class="panel-title">Gesture Racer</h2>
+              <p class="panel-description">Move your hand to steer and dodge the traffic.</p>
+            </div>
+            <span class="race-badge">🚗 ARCADE</span>
           </div>
-
-          <!-- Stats Bar -->
-          <div class="stats-bar" role="region" aria-label="Game statistics">
-            <div class="stat-item">
-              <div class="stat-value" id="statWins">0</div>
-              <div class="stat-label">Wins</div>
-            </div>
-            <div class="stat-item">
-              <div class="stat-value" id="statStreak">0</div>
-              <div class="stat-label">Streak</div>
-            </div>
-            <div class="stat-item">
-              <div class="stat-value" id="statAccuracy">0%</div>
-              <div class="stat-label">Accuracy</div>
-            </div>
-            <div class="stat-item">
-              <div class="stat-value" id="statBest">0</div>
-              <div class="stat-label">Best</div>
+          <div class="race-stats" aria-label="Race stats">
+            <div><span>Distance</span><strong id="raceDistance">0 m</strong></div>
+            <div><span>Speed</span><strong id="raceSpeed">0 km/h</strong></div>
+            <div><span>Best</span><strong id="raceBest">0 m</strong></div>
+            <div><span>Lives</span><strong id="raceLives">♥♥♥</strong></div>
+          </div>
+          <div class="race-stage">
+            <canvas id="racingCanvas" aria-label="Top-down view of the racing game"></canvas>
+            <div class="race-message" id="raceMessage">
+              <span class="race-message-icon">🏁</span>
+              <strong>Ready to race?</strong>
+              <span>Move your hand left or right to steer.</span>
             </div>
           </div>
-
-          <div class="game-area">
-            <div class="score-row">
-              <div class="score-item" id="scoreYou" role="status" aria-live="polite">
-                <div class="score-label">You</div>
-                <div class="score-value" id="scoreYouValue">0</div>
-              </div>
-              <div class="vs-divider">
-                <span class="vs-pulse" aria-hidden="true"></span>
-                VS
-              </div>
-              <div class="score-item ai" id="scoreAI" role="status" aria-live="polite">
-                <div class="score-label">AI</div>
-                <div class="score-value" id="scoreAIValue">0</div>
-              </div>
-            </div>
-
-            <div class="choices" role="group" aria-label="Gesture choices">
-              <button class="choice-btn" data-gesture="rock" aria-label="Rock gesture - Fist">
-                <span class="emoji">✊</span>
-                <span class="label">Rock</span>
-              </button>
-              <button class="choice-btn" data-gesture="paper" aria-label="Paper gesture - Open hand">
-                <span class="emoji">✋</span>
-                <span class="label">Paper</span>
-              </button>
-              <button class="choice-btn" data-gesture="scissors" aria-label="Scissors gesture - Two fingers">
-                <span class="emoji">✌️</span>
-                <span class="label">Scissors</span>
-              </button>
-            </div>
-
-            <p class="manual-hint" style="text-align: center; font-size: var(--text-xs); color: var(--fg-muted); margin: 0;">Choose a move to play manually</p>
-
-            <div class="result-display" id="resultDisplay" aria-live="polite">
-              <div class="result-emoji" id="resultEmoji" aria-hidden="true">⚡</div>
-              <div class="result-text" id="resultText">Make a gesture to play!</div>
-              <div class="result-detail" id="resultDetail">Rock beats Scissors, Scissors beats Paper, Paper beats Rock</div>
-            </div>
-
-            <!-- Tournament / Speed Run UI -->
-            <div class="tournament-info hidden" id="tournamentInfo" style="text-align: center; padding: 16px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md);">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <span style="font-weight: var(--font-semibold); color: var(--fg-secondary);">Round</span>
-                <span style="font-family: var(--font-mono); font-size: var(--text-xl); font-weight: var(--font-bold); color: var(--accent-gold);" id="tournamentRound">1 / 5</span>
-              </div>
-              <div style="height: 6px; background: var(--border); border-radius: var(--radius-full); overflow: hidden;">
-                <div class="progress-fill" id="tournamentProgress" style="background: linear-gradient(90deg, var(--accent-gold), var(--accent-orange));"></div>
-              </div>
-            </div>
-
-            <div class="speedrun-info hidden" id="speedrunInfo" style="text-align: center; padding: 16px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md);">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <span style="font-weight: var(--font-semibold); color: var(--fg-secondary);">Time Remaining</span>
-                <span style="font-family: var(--font-mono); font-size: var(--text-2xl); font-weight: var(--font-bold); color: var(--danger);" id="speedrunTimer">30.0s</span>
-              </div>
-              <div style="height: 6px; background: var(--border); border-radius: var(--radius-full); overflow: hidden;">
-                <div class="progress-fill" id="speedrunProgress" style="background: linear-gradient(90deg, var(--danger), var(--accent-orange));"></div>
-              </div>
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
-                <p style="margin: 0; font-size: var(--text-xs); color: var(--fg-muted);" id="speedrunTarget">Target: -- wins</p>
-                <p style="margin: 0; font-size: var(--text-xs); color: var(--fg-muted);">Wins: <span id="speedrunWins">0</span></p>
-              </div>
-            </div>
-
-            <div class="ai-vs-ai-info hidden" id="aiVsAIInfo" style="text-align: center; padding: 16px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); margin-top: 8px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <span style="font-weight: var(--font-semibold); color: var(--fg-secondary);">Round</span>
-                <span style="font-family: var(--font-mono); font-size: var(--text-xl); font-weight: var(--font-bold); color: var(--accent-cyan);" id="aiVsAIRound">0 / 20</span>
-              </div>
-              <div style="display: flex; justify-content: center; align-items: center; gap: 16px; margin-top: 8px;">
-                <div style="text-align: center;">
-                  <div style="font-size: var(--text-xs); color: var(--fg-muted);">AI 1</div>
-                  <div style="font-size: var(--text-xl); font-weight: var(--font-bold); color: var(--accent-cyan);" id="aiVsAIScore">0 - 0</div>
-                  <div style="font-size: var(--text-xs); color: var(--fg-muted);">AI 2</div>
-                </div>
-              </div>
-            </div>
+          <div class="race-actions">
+            <button class="race-start-btn" id="raceStartBtn" type="button">Start Race</button>
+            <p id="steeringStatus" role="status">Show your hand to the camera to steer</p>
           </div>
+          <p class="race-help">Dodge traffic. Move your hand left/right, or use ← → keys. Keep your hand centered to drive straight.</p>
         </div>
 
         <!-- How It Works Panel -->
         <details class="panel-card details-card">
           <summary class="panel-title">How Hand Tracking Works <span class="details-toggle" aria-hidden="true">+</span></summary>
-          <p class="panel-description">The MediaPipe Hand model tracks 21 3D keypoints on your hand. These live coordinates help explain what the camera sees and how gestures are classified.</p>
+          <p class="panel-description">The MediaPipe Hand model tracks 21 3D keypoints. The palm position across the camera frame steers your car left and right.</p>
           <div class="details-content">
             <div class="keypoints-debug" id="keypointsDebug">
               <div class="keypoint-item"><span class="keypoint-name">Thumb Tip</span><span class="keypoint-value" id="kpThumb">--</span></div>
@@ -1464,7 +1368,7 @@
               <div class="keypoint-item"><span class="keypoint-name">Ring Tip</span><span class="keypoint-value" id="kpRing">--</span></div>
               <div class="keypoint-item"><span class="keypoint-name">Pinky Tip</span><span class="keypoint-value" id="kpPinky">--</span></div>
               <div class="keypoint-item"><span class="keypoint-name">Wrist</span><span class="keypoint-value" id="kpWrist">--</span></div>
-              <div class="keypoint-item"><span class="keypoint-name">Confidence</span><span class="keypoint-value" id="kpConfidence">--</span></div>
+              <div class="keypoint-item"><span class="keypoint-name">Steering</span><span class="keypoint-value" id="kpConfidence">--</span></div>
               <div class="keypoint-item"><span class="keypoint-name">Handedness</span><span class="keypoint-value" id="kpHandedness">--</span></div>
             </div>
           </div>
@@ -1496,7 +1400,7 @@
                 <span class="tensor-label">Total Predictions</span>
                 <span class="tensor-value" id="totalPredictions">0</span>
               </div>
-              <div class="progress-bar" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Model confidence">
+              <div class="progress-bar" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Steering position">
                 <div class="progress-fill" id="confidenceBar"></div>
               </div>
             </div>
